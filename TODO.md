@@ -212,7 +212,7 @@ An embedded HTTP listener that receives FortiMonitor outbound webhooks. Disabled
 - [ ] **Decide version number for this release**
   - Current: 0.1.0. Options: v0.2.0 (iterating) or v1.0.0 (production-ready signal)
   - Update `pyproject.toml` line 7 and `src/config.py` line 30 when decided
-  - Tag with `git tag vX.Y.Z` and push — CI will build versioned Docker images automatically
+  - Tag with `git tag vX.Y.Z` and push (no Docker images are built since FMN-327)
 
 ---
 
@@ -262,10 +262,11 @@ These are planned enhancements beyond the initial v2.0 release, from Section 13 
 
 ## Scheduled
 
-- [ ] **Push PyJWT security fix and rebuild Docker image (2026-03-19)** <!-- PLANE:PENDING -->
+- [x] **Push PyJWT security fix and rebuild Docker image (2026-03-19)** <!-- PLANE:PENDING -->
   - Commit f4c9c7a pins pyjwt>=2.12.0 to fix CVE-2026-32597 (HIGH, CVSS 7.5)
   - Push to origin, rebuild and push Docker image to Docker Hub
   - Re-scan with `docker scout cves` to confirm 0 critical/high in published image
+  - Pushed 2026-03-25. Rebuild and scan dropped: the Docker image was retired 2026-12-16 (FMN-327)
 
 ---
 
@@ -284,7 +285,8 @@ These are planned enhancements beyond the initial v2.0 release, from Section 13 
 - [x] Webhook Receiver — embedded HTTP listener with event store and 3 query tools <!-- PLANE:PENDING -->
 - [x] CHANGELOG.md — retroactive v0.1.0 + unreleased section <!-- PLANE:PENDING -->
 - [x] Tests: 446 passing (was ~310) <!-- PLANE:PENDING -->
+- [x] Retire the Docker image; CI runs the test suite instead <!-- PLANE:FMN-327 -->
 
 ---
 
-*Last updated: 2026-04-07*
+*Last updated: 2026-12-16*

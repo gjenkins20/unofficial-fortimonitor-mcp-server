@@ -174,7 +174,6 @@ def build_pdf():
         ("", "    4.5  Schema Manager"),
         ("", "    4.6  Exception Hierarchy"),
         ("", "    4.7  Tool Modules"),
-        ("", "    4.8  Docker Infrastructure"),
         ("5", "Tool Registry Architecture"),
         ("6", "Complete Tool Inventory"),
         ("7", "Novel Features"),
@@ -501,27 +500,6 @@ def build_pdf():
         font_size=8,
     )
 
-    # 4.8 Docker Infrastructure
-    pdf.subsection_heading("4.8  Docker Infrastructure")
-    pdf.sub_subsection_heading("Multi-Stage Build")
-    pdf.bullet_item("Stage 1 (builder): python:3.11-slim with gcc. Filters dev dependencies, installs production deps only.")
-    pdf.bullet_item("Stage 2 (runtime): python:3.11-slim with ca-certificates. Non-root user mcpuser (UID 1000). CMD: tail -f /dev/null (keep-alive pattern).")
-
-    pdf.sub_subsection_heading("Docker Compose Configuration")
-    pdf.bullet_item("Named volume: fortimonitor-cache for schema persistence across restarts.")
-    pdf.bullet_item("Resource limits: 1 CPU, 512MB RAM. Reservations: 0.25 CPU, 128MB RAM.")
-    pdf.bullet_item("Security: no-new-privileges, restart unless-stopped.")
-    pdf.bullet_item("Logging: json-file driver, 10MB max size, 3 file rotation.")
-    pdf.bullet_item("Health check: every 60s, 10s timeout, verifies configuration loads.")
-    pdf.bullet_item("stdin_open: true (required for MCP stdio protocol).")
-
-    pdf.sub_subsection_heading("Invocation Pattern")
-    pdf.body_text(
-        "The container stays alive via tail -f /dev/null. The MCP server is invoked on-demand per Claude "
-        "session via: docker exec -i unofficial-fortimonitor-mcp python -m src.server. This enables instant session "
-        "startup without container restart overhead."
-    )
-
     # =========================================================================
     # 5. TOOL REGISTRY ARCHITECTURE
     # =========================================================================
@@ -615,13 +593,10 @@ def build_pdf():
         ("5. Dual-Layer Retry with Exponential Backoff",
          "Two independent retry mechanisms: application-level (custom loop with 1s/2s/4s backoff) and "
          "transport-level (requests.HTTPAdapter with urllib3.Retry for 429/5xx)."),
-        ("6. Keep-Alive Container Pattern",
-         "The Dockerfile uses tail -f /dev/null to keep the container alive as a persistent sidecar. The MCP "
-         "server is invoked on-demand via docker exec, enabling instant session startup."),
-        ("7. Complete API Coverage in a Single MCP Server",
+        ("6. Complete API Coverage in a Single MCP Server",
          "With 241 tools across 33 modules, this covers virtually 100% of the FortiMonitor v2 API surface. "
          "Most MCP servers expose a handful of tools; this demonstrates enterprise-scale coverage."),
-        ("8. Composite Operations",
+        ("7. Composite Operations",
          "Several tools compose multiple API calls into higher-level operations: "
          "get_servers_with_active_outages correlates outages with server details; "
          "get_group_members_complete combines 3+ API calls; reporting tools aggregate across endpoints."),
@@ -639,16 +614,9 @@ def build_pdf():
     pdf.section_heading("8", "Security & Resilience Design")
 
     security_layers = [
-        ("Container Level", [
-            "Non-root user (mcpuser, UID 1000)",
-            "no-new-privileges security option",
-            "Resource limits (1 CPU, 512MB RAM)",
-            "JSON file logging with rotation (10MB x 3 files)",
-        ]),
         ("Network Level", [
             "HTTPS only for API communication",
             "API key passed as query parameter (per FortiMonitor specification)",
-            "No ports exposed by container",
             "stdio transport only (no HTTP server exposed)",
         ]),
         ("Application Level", [
@@ -662,7 +630,6 @@ def build_pdf():
             "Exponential backoff (1s, 2s, 4s)",
             "30-second request timeout",
             "Graceful shutdown (client.close() in finally block)",
-            "Health checks every 60 seconds",
             "Schema cache with configurable TTL",
         ]),
     ]
@@ -680,29 +647,9 @@ def build_pdf():
     pdf.add_page()
     pdf.section_heading("9", "Deployment Architecture")
 
-    pdf.subsection_heading("Option A: Docker (Recommended)")
+    pdf.subsection_heading("Local Python")
     pdf.body_text(
-        "Claude Desktop communicates with the MCP server running inside a Docker container via "
-        "docker exec -i. The container stays alive as a persistent sidecar."
-    )
-    pdf.code_block(
-        'claude_desktop_config.json:\n'
-        '{\n'
-        '  "mcpServers": {\n'
-        '    "fortimonitor": {\n'
-        '      "command": "docker",\n'
-        '      "args": ["exec", "-i", "unofficial-fortimonitor-mcp",\n'
-        '               "python", "-m", "src.server"]\n'
-        '    }\n'
-        '  }\n'
-        '}',
-        font_size=8,
-    )
-
-    pdf.subsection_heading("Option B: Local Python")
-    pdf.body_text(
-        "Claude Desktop spawns the MCP server as a direct child process. Simpler setup but "
-        "lacks container isolation and resource limits."
+        "Claude Desktop spawns the MCP server as a direct child process."
     )
     pdf.code_block(
         'claude_desktop_config.json:\n'
@@ -737,8 +684,7 @@ def build_pdf():
         ("Date Parsing", "python-dateutil >= 2.8.2", "RFC 2822 datetime handling"),
         ("Logging", "structlog >= 23.2.0", "Structured logging"),
         ("Environment", "python-dotenv >= 1.0.0", ".env file loading"),
-        ("Containerization", "Docker, Docker Compose", "Production deployment"),
-        ("CI/CD", "GitHub Actions", "Multi-arch builds to Docker Hub and GHCR"),
+        ("CI", "GitHub Actions", "Runs the test suite on every push and pull request"),
         ("Testing", "pytest, pytest-asyncio", "Unit and integration tests"),
         ("Quality", "black, flake8, mypy", "Formatting, linting, type checking"),
     ]

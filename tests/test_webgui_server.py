@@ -79,6 +79,6 @@ class TestMainServerExcludesWebGUI:
     def test_main_server_tool_count(self):
         from src.server import _TOOL_DEFINITIONS
 
-        assert len(_TOOL_DEFINITIONS) == 260, (
-            f"Expected 260 tools in main server, got {len(_TOOL_DEFINITIONS)}"
+        assert len(_TOOL_DEFINITIONS) == 262, (
+            f"Expected 262 tools in main server, got {len(_TOOL_DEFINITIONS)}"
         )

@@ -17,8 +17,7 @@ This guide covers installing and configuring the FortiMonitor MCP Server on Wind
 7. [Verify the Installation](#verify-the-installation)
 8. [Configure Claude Code Integration](#configure-claude-code-integration)
 9. [Running the Server](#running-the-server)
-10. [Docker Alternative](#docker-alternative)
-11. [Troubleshooting](#troubleshooting)
+10. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -364,50 +363,6 @@ Are there any active outages?
 ```
 
 Claude should use the FortiMonitor MCP tools to query your FortiMonitor instance and return results.
-
----
-
-## Docker Alternative
-
-If Docker Desktop or Docker Engine is available on the Windows Server, this provides an isolated deployment.
-
-### Install Docker (if not present)
-
-1. Enable the **Containers** Windows feature:
-
-```powershell
-Install-WindowsFeature -Name Containers
-```
-
-2. Install Docker via winget or download from [docker.com](https://docs.docker.com/desktop/setup/install/windows-install/).
-
-### Build and run with Docker Compose
-
-```powershell
-cd C:\Projects\unofficial-fortimonitor-mcp-server
-
-# Set your API key in the .env file (Step 4 above)
-
-# Build and start the container
-docker-compose up -d --build
-
-# Verify it is running
-docker ps
-docker logs unofficial-fortimonitor-mcp
-```
-
-### Configure Claude Code for Docker
-
-```json
-{
-  "mcpServers": {
-    "fortimonitor": {
-      "command": "docker",
-      "args": ["exec", "-i", "unofficial-fortimonitor-mcp", "python", "-m", "src.server"]
-    }
-  }
-}
-```
 
 ---
 

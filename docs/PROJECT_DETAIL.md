@@ -17,7 +17,6 @@
    - [Schema Manager](#5-schema-manager-srcfortimonitorschemapy)
    - [Exception Hierarchy](#6-exception-hierarchy-srcfortimonitorexceptionspy)
    - [Tool Modules](#7-tool-modules-srctools)
-   - [Docker Infrastructure](#8-docker-infrastructure)
 5. [Tool Registry Architecture](#tool-registry-architecture)
 6. [Complete Tool Inventory](#complete-tool-inventory)
 7. [Novel Features](#novel-features)
@@ -542,46 +541,6 @@ async def handle_tool_name(arguments: dict, client: FortiMonitorClient) -> List[
 
 ---
 
-### 8. Docker Infrastructure
-
-```
-+---------------------------------------------------------------------+
-|  Docker Multi-Stage Build                                           |
-|                                                                     |
-|  Stage 1: builder (python:3.11-slim)                                |
-|    - Install gcc build tools                                        |
-|    - Filter dev dependencies (pytest, black, etc.)                  |
-|    - pip install --user production deps only                        |
-|                                                                     |
-|  Stage 2: runtime (python:3.11-slim)                                |
-|    - ca-certificates only                                           |
-|    - Non-root user: mcpuser (UID 1000)                              |
-|    - Copy Python packages from builder                              |
-|    - Copy application source                                        |
-|    - Healthcheck: verify config loads                               |
-|    - CMD: tail -f /dev/null (keep-alive)                            |
-+---------------------------------------------------------------------+
-
-Docker Compose Configuration:
-+---------------------------------------------------------------------+
-|  Service: unofficial-fortimonitor-mcp                                          |
-|    - Named volume: fortimonitor-cache -> /app/cache                 |
-|    - Resource limits: 1 CPU, 512MB RAM                              |
-|    - Resource reservations: 0.25 CPU, 128MB RAM                     |
-|    - Restart: unless-stopped                                        |
-|    - Security: no-new-privileges                                    |
-|    - Logging: json-file, 10MB max, 3 files rotation                 |
-|    - Health check: every 60s, 10s timeout                           |
-|    - stdin_open: true (for MCP stdio protocol)                      |
-+---------------------------------------------------------------------+
-
-Invocation Pattern:
-  Claude Desktop config -> docker exec -i unofficial-fortimonitor-mcp python -m src.server
-  (Container stays alive; MCP server invoked on-demand per session)
-```
-
----
-
 ## Tool Registry Architecture
 
 The registry unifies two registration patterns into a single dispatch table:
@@ -667,13 +626,10 @@ The client implements two independent retry mechanisms:
 - **Application-level**: Custom retry loop in `_request()` with exponential backoff (1s, 2s, 4s) for 500 errors and connection failures.
 - **Transport-level**: `requests.HTTPAdapter` with `urllib3.Retry` for 429/5xx status codes.
 
-### 6. Keep-Alive Container Pattern
-Rather than running the MCP server as the container's main process (which would exit after each session), the Dockerfile uses `tail -f /dev/null` to keep the container alive as a persistent sidecar. The MCP server is invoked on-demand via `docker exec`, enabling instant session startup without container restart overhead.
-
-### 7. Complete API Coverage in a Single MCP Server
+### 6. Complete API Coverage in a Single MCP Server
 With 241 tools across 33 modules, this is a comprehensive MCP implementation that covers virtually 100% of the FortiMonitor v2 API surface. Most MCP servers expose a handful of tools; this project demonstrates that a single server can scale to expose an entire enterprise API platform.
 
-### 8. Composite Operations
+### 7. Composite Operations
 Several tools compose multiple API calls into higher-level operations:
 - `get_servers_with_active_outages` correlates outages with server details in a single tool call.
 - `get_group_members_complete` fetches group details, member servers, and their network services, combining 3+ API calls.
@@ -687,16 +643,9 @@ Several tools compose multiple API calls into higher-level operations:
 +------------------------------------------------------------------+
 |                     SECURITY LAYERS                              |
 |                                                                  |
-|  Container Level:                                                |
-|    +-- Non-root user (mcpuser, UID 1000)                         |
-|    +-- no-new-privileges security option                         |
-|    +-- Resource limits (1 CPU, 512MB RAM)                        |
-|    +-- JSON file logging with rotation (10MB x 3)                |
-|                                                                  |
 |  Network Level:                                                  |
 |    +-- HTTPS only (API communication)                            |
 |    +-- API key passed as query parameter (per FortiMonitor spec) |
-|    +-- No ports exposed by container                             |
 |    +-- stdio transport only (no HTTP server)                     |
 |                                                                  |
 |  Application Level:                                              |
@@ -710,7 +659,6 @@ Several tools compose multiple API calls into higher-level operations:
 |    +-- Exponential backoff (1s, 2s, 4s)                          |
 |    +-- 30s request timeout                                       |
 |    +-- Graceful shutdown (client.close() in finally block)       |
-|    +-- Health checks (every 60s)                                 |
 |    +-- Schema cache with configurable TTL                        |
 +------------------------------------------------------------------+
 ```
@@ -720,30 +668,8 @@ Several tools compose multiple API calls into higher-level operations:
 ## Deployment Architecture
 
 ```
-Deployment Option A: Docker (Recommended)
-==========================================
-
-  +------------------+          docker exec -i          +------------------+
-  |  Claude Desktop  | ----(stdin/stdout via MCP)-----> |  fortimonitor-   |
-  |                  |                                  |  mcp container   |
-  +------------------+                                  +--------+---------+
-                                                                 |
-     claude_desktop_config.json:                                 |
-     {                                                   HTTPS   |
-       "mcpServers": {                                           |
-         "fortimonitor": {                                       v
-           "command": "docker",                         +------------------+
-           "args": ["exec", "-i",                       |  FortiMonitor    |
-                    "unofficial-fortimonitor-mcp",                 |  Cloud API       |
-                    "python", "-m",                     +------------------+
-                    "src.server"]
-         }
-       }
-     }
-
-
-Deployment Option B: Local Python
-===================================
+Deployment: Local Python
+========================
 
   +------------------+          stdin/stdout            +------------------+
   |  Claude Desktop  | ----(direct process)-----------> |  python -m       |
@@ -776,8 +702,7 @@ Deployment Option B: Local Python
 | **Date Parsing** | python-dateutil >= 2.8.2 | RFC 2822 datetime handling |
 | **Logging** | structlog >= 23.2.0 | Structured logging |
 | **Environment** | python-dotenv >= 1.0.0 | `.env` file loading |
-| **Containerization** | Docker (python:3.11-slim), Docker Compose | Production deployment |
-| **CI/CD** | GitHub Actions | Multi-arch builds to Docker Hub and GHCR |
+| **CI** | GitHub Actions | Runs the test suite on every push and pull request |
 | **Testing** | pytest, pytest-asyncio, pytest-cov | Unit and integration tests |
 | **Quality** | black, flake8, mypy | Formatting, linting, type checking |
 

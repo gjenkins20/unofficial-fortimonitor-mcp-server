@@ -13,100 +13,43 @@
 
 ## 1. Installation and Setup
 
-The FortiMonitor MCP Server connects Claude Desktop (or any MCP-compatible client) to the FortiMonitor (Panopta) monitoring platform. There are two installation methods: Docker (recommended) and local Python.
+The FortiMonitor MCP Server connects Claude Desktop (or any MCP-compatible client) to the FortiMonitor (Panopta) monitoring platform. It runs from a local Python installation.
+
+> **Docker images retired:** the Docker Hub and GHCR images are no longer built or updated. If you ran the server in Docker, switch to the local installation below.
 
 ### 1.1 Prerequisites
 
 - A FortiMonitor account with an API key
-- One of the following:
-  - **Docker**: Docker Engine 20+ and Docker Compose v2+
-  - **Local**: Python 3.11+ and pip
+- Python 3.10, 3.11 or 3.12, and pip (the pinned PyTorch release has no wheels for 3.13)
 
-### 1.2 Docker Installation (Recommended)
-
-Docker provides isolated, reproducible deployments with no dependency conflicts.
-
-**Step 1: Clone the repository**
-
-```bash
-git clone <repository-url> unofficial-fortimonitor-mcp-server
-cd unofficial-fortimonitor-mcp-server
-```
-
-**Step 2: Create environment file**
-
-Copy the example environment file and fill in your API key:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and set at minimum:
-
-```
-FORTIMONITOR_API_KEY=your_api_key_here
-```
-
-**Step 3: Build and start the container**
-
-```bash
-docker-compose up -d --build
-```
-
-This builds the image (Python 3.11-slim base, non-root user) and starts the container in the background.
-
-**Step 4: Verify the container is running**
-
-```bash
-docker-compose ps
-```
-
-You should see the `unofficial-fortimonitor-mcp` service with status "Up" and health "healthy".
-
-**Step 5: Configure your MCP client**
-
-In your Claude Desktop configuration (typically `claude_desktop_config.json`), add:
-
-```json
-{
-  "mcpServers": {
-    "fortimonitor": {
-      "command": "docker",
-      "args": [
-        "exec", "-i", "unofficial-fortimonitor-mcp",
-        "python", "-m", "src.server"
-      ]
-    }
-  }
-}
-```
-
-### 1.3 Local Installation
+### 1.2 Local Installation
 
 **Step 1: Clone and enter the repository**
 
 ```bash
-git clone <repository-url> unofficial-fortimonitor-mcp-server
+git clone https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server.git
 cd unofficial-fortimonitor-mcp-server
 ```
 
 **Step 2: Create and activate a virtual environment**
 
 ```bash
-python -m venv venv
+python -m venv .venv
 
 # Linux/macOS
-source venv/bin/activate
+source .venv/bin/activate
 
 # Windows
-venv\Scripts\activate
+.venv\Scripts\activate
 ```
 
-**Step 3: Install dependencies**
+**Step 3: Install the package**
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 ```
+
+This installs the dependencies and the `unofficial-fortimonitor-mcp` entrypoint used in Step 6.
 
 **Step 4: Create environment file**
 
@@ -132,7 +75,7 @@ In your Claude Desktop configuration, add:
 {
   "mcpServers": {
     "fortimonitor": {
-      "command": "/path/to/unofficial-fortimonitor-mcp-server/venv/bin/unofficial-fortimonitor-mcp",
+      "command": "/path/to/unofficial-fortimonitor-mcp-server/.venv/bin/unofficial-fortimonitor-mcp",
       "args": [],
       "env": {
         "FORTIMONITOR_API_KEY": "your_key",
@@ -147,19 +90,12 @@ In your Claude Desktop configuration, add:
 
 > **Important:** Claude Desktop does not reliably set `cwd`, so use the full absolute path to the installed entrypoint script and set `PYTHONPATH` explicitly. Set `ENABLE_SCHEMA_CACHE=false` to prevent `[Errno 30] Read-only file system` errors caused by the server attempting to write to a `cache/` directory in a non-writable location. If you want caching enabled, set `SCHEMA_CACHE_DIR` to an absolute writable path instead (e.g., `/path/to/unofficial-fortimonitor-mcp-server/cache/schemas`).
 
-### 1.4 Updating
+### 1.3 Updating
 
-**Docker:**
 ```bash
 git pull
-docker-compose up -d --build
-```
-
-**Local:**
-```bash
-git pull
-source venv/bin/activate   # or venv\Scripts\activate on Windows
-pip install -r requirements.txt
+source .venv/bin/activate   # or .venv\Scripts\activate on Windows
+pip install -e .
 ```
 
 Restart your MCP client after updating.
@@ -204,15 +140,6 @@ RATE_LIMIT_PERIOD=60
 2. Navigate to Settings > API Keys
 3. Generate a new API key with appropriate permissions
 4. Copy the key into your `.env` file
-
-### 2.4 Docker-Specific Configuration
-
-When using Docker, the `.env` file is loaded automatically by docker-compose. The container includes:
-
-- **Resource limits**: 1 CPU, 512 MB memory
-- **Cache volume**: `fortimonitor-cache` mounted at `/app/cache`
-- **Health check**: Automatic container health monitoring
-- **Security**: Runs as non-root user `mcpuser` (UID 1000)
 
 ---
 
@@ -960,19 +887,7 @@ These examples are starting points. The FortiMonitor MCP server exposes 249 tool
 - Default is 100 requests per 60 seconds, which is sufficient for most use cases
 - If using bulk operations, prefer `bulk_acknowledge_outages` and `bulk_add_tags` over individual calls
 
-### 6.4 Docker Issues
-
-**Symptom**: Container fails to start or MCP client cannot connect.
-
-**Solutions**:
-
-- **Container not starting**: Check logs with `docker-compose logs unofficial-fortimonitor-mcp`
-- **Health check failing**: Ensure the `.env` file exists and has valid values. Run `docker-compose restart`
-- **Permission errors**: The container runs as non-root user `mcpuser`. Ensure the cache volume has correct permissions
-- **Memory issues**: The container is limited to 512 MB. If you see OOM errors, increase the memory limit in `docker-compose.yml`
-- **Environment variables not loaded**: Ensure you are using `docker-compose up` (which reads `.env` automatically), not manual `docker run` commands. If using `docker run`, pass `--env-file .env`
-
-### 6.5 Tool Not Found
+### 6.4 Tool Not Found
 
 **Symptom**: MCP client reports "Unknown tool" errors.
 
@@ -982,7 +897,7 @@ These examples are starting points. The FortiMonitor MCP server exposes 249 tool
 - Check server logs for startup errors that may have prevented tool registration
 - Verify the tool name exactly matches the catalog above (tool names are case-sensitive and use underscores)
 
-### 6.6 Empty or Unexpected Responses
+### 6.5 Empty or Unexpected Responses
 
 **Symptom**: Tools return empty data or unexpected formats.
 
@@ -992,18 +907,18 @@ These examples are starting points. The FortiMonitor MCP server exposes 249 tool
 - Use the corresponding "get details" or "list" tool after a write operation to verify changes
 - Check that your API key has read access to the requested resources
 
-### 6.7 Server Startup Errors
+### 6.6 Server Startup Errors
 
 **Symptom**: The MCP server fails to start.
 
 **Solutions**:
-- Check that all Python dependencies are installed: `pip install -r requirements.txt`
-- Verify Python version is 3.11 or higher: `python --version`
+- Check that the package and its dependencies are installed: `pip install -e .`
+- Verify Python version is 3.10, 3.11 or 3.12: `python --version`
 - Check the `.env` file exists and contains `FORTIMONITOR_API_KEY`
 - Review server logs for specific error messages. Set `LOG_LEVEL=DEBUG` for more detail
 - Ensure no other process is conflicting with the stdio communication
 
-### 6.8 Read-Only File System Error (Schema Cache)
+### 6.7 Read-Only File System Error (Schema Cache)
 
 **Symptom**: Tools fail with `[Errno 30] Read-only file system: 'cache'`.
 
@@ -1012,16 +927,13 @@ These examples are starting points. The FortiMonitor MCP server exposes 249 tool
 **Solutions**:
 - **Disable schema caching** by setting `ENABLE_SCHEMA_CACHE=false` in your Claude Desktop config's `env` block. This is the simplest fix and has no impact on functionality (schemas are re-fetched from the API on each startup instead of being cached to disk).
 - **Set an absolute cache path** by setting `SCHEMA_CACHE_DIR` to a writable absolute path (e.g., `/Users/yourname/unofficial-fortimonitor-mcp-server/cache/schemas`). This preserves caching while avoiding the read-only filesystem.
-- **Docker users** are unaffected since the container has its own writable filesystem.
 
-### 6.9 Logging
+### 6.8 Logging
 
 To enable detailed logging for debugging:
 
 1. Set `LOG_LEVEL=DEBUG` in your `.env` file
-2. Restart the server or container
-3. Review logs:
-   - **Docker**: `docker-compose logs -f unofficial-fortimonitor-mcp`
-   - **Local**: Logs appear on stderr in the terminal
+2. Restart the server
+3. Review logs: they appear on stderr in the terminal
 
 Log messages include timestamps, module names, and log levels for easy filtering.

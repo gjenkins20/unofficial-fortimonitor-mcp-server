@@ -35,14 +35,6 @@ pdf_sources:
     path: "docs/PROJECT_DETAIL.md"
     description: "Detailed project architecture and design documentation"
 
-  - name: "Docker Deployment Guide"
-    path: "DOCKER_DEPLOYMENT.md"
-    description: "Docker deployment instructions"
-
-  - name: "Docker Quickstart"
-    path: "DOCKER_QUICKSTART.md"
-    description: "Quick start guide for Docker deployment"
-
   - name: "Windows Deployment Guide"
     path: "docs/WINDOWS_DEPLOYMENT.md"
     description: "Windows deployment instructions"

@@ -1,7 +1,7 @@
 # FortiMonitor MCP Server — Windows Deployment Guide
 
 **For Claude Desktop and Claude Code on Windows 10/11**
-**Last Updated: February 2026**
+**Last Updated: December 2026**
 
 ---
 
@@ -10,7 +10,7 @@
 1. [Overview](#1-overview)
 2. [Prerequisites](#2-prerequisites)
 3. [Method 1: Local Python with Virtual Environment (Recommended)](#3-method-1-local-python-with-virtual-environment-recommended)
-4. [Method 2: Docker Container](#4-method-2-docker-container)
+4. [Method 2: Docker Container (Retired)](#4-method-2-docker-container-retired)
 5. [Claude Code (CLI) Configuration](#5-claude-code-cli-configuration)
 6. [Verifying Your Installation](#6-verifying-your-installation)
 7. [Troubleshooting](#7-troubleshooting)
@@ -33,7 +33,6 @@ Windows deployments require special handling due to the following confirmed issu
 |-------|--------|----------|
 | Claude Desktop ignores the `cwd` config field | Python cannot locate the `src` module | Use `cmd /c` with `cd /d` to set the working directory inline |
 | System Python lacks project dependencies | Server fails with `ModuleNotFoundError` | Use a virtual environment with all dependencies installed |
-| Docker Desktop must be running first | Connection fails with a named pipe error | Start Docker Desktop before launching Claude Desktop |
 
 These issues are addressed step-by-step in this guide.
 
@@ -47,9 +46,8 @@ These issues are addressed step-by-step in this guide.
 |-----------|----------------|--------------|----------|
 | Windows 10 or 11 | 64-bit | All methods | — |
 | Claude Desktop | Latest | Claude Desktop integration | [claude.ai/download](https://claude.ai/download) |
-| Python | 3.11+ | Local deployment (Method 1) | [python.org](https://www.python.org/downloads/) |
+| Python | 3.10, 3.11 or 3.12 (not 3.13) | Local deployment (Method 1) | [python.org](https://www.python.org/downloads/) |
 | Git | Any recent | Cloning the repository | [git-scm.com](https://git-scm.com/downloads) |
-| Docker Desktop | Latest | Container deployment (Method 2) | [docker.com](https://www.docker.com/products/docker-desktop/) |
 
 > **Python Installation Tip:** During Python installation, check **"Add Python to PATH"**. This ensures `python` is available from any Command Prompt or PowerShell window.
 
@@ -86,7 +84,7 @@ To open this location quickly, press **Win + R**, type `%APPDATA%\Claude`, and p
 
 ## 3. Method 1: Local Python with Virtual Environment (Recommended)
 
-This is the recommended deployment method. It has fewer external dependencies than Docker and avoids the Docker Desktop startup-order requirement.
+This is the supported deployment method.
 
 ### 3.1 Clone the Repository
 
@@ -165,82 +163,9 @@ Proceed to [Section 6: Verifying Your Installation](#6-verifying-your-installati
 
 ---
 
-## 4. Method 2: Docker Container
+## 4. Method 2: Docker Container (Retired)
 
-This method runs the MCP server inside a Docker container. Two approaches are available.
-
-> **Prerequisite:** Docker Desktop must be installed and **running** before you open Claude Desktop. If Docker is not running, the connection will fail with a named pipe error.
-
-### 4.1 Option A: Persistent Container (docker exec)
-
-This approach starts a long-running container once, and Claude Desktop connects to it each session. Best for users who want the container always ready.
-
-**Step 1 — Start the container** (run once in PowerShell):
-
-```powershell
-docker run -d --name unofficial-fortimonitor-mcp `
-  -e FORTIMONITOR_API_KEY=<your-api-key> `
-  -e FORTIMONITOR_BASE_URL=https://api2.panopta.com/v2 `
-  gjenkins20/unofficial-fortimonitor-mcp:latest `
-  tail -f /dev/null
-```
-
-**Step 2 — Configure Claude Desktop:**
-
-```json
-{
-  "mcpServers": {
-    "fortimonitor": {
-      "command": "docker",
-      "args": ["exec", "-i", "unofficial-fortimonitor-mcp", "python", "-m", "src.server"]
-    }
-  }
-}
-```
-
-**Managing the container:**
-
-| Action | Command |
-|--------|---------|
-| Stop the container | `docker stop unofficial-fortimonitor-mcp` |
-| Start it again | `docker start unofficial-fortimonitor-mcp` |
-| Remove it entirely | `docker rm -f unofficial-fortimonitor-mcp` |
-| View container logs | `docker logs unofficial-fortimonitor-mcp` |
-
-### 4.2 Option B: Fresh Container Per Session (docker run)
-
-This approach starts a new container each time Claude Desktop connects. No need to pre-start anything, but the initial connection is slightly slower.
-
-```json
-{
-  "mcpServers": {
-    "fortimonitor": {
-      "command": "docker",
-      "args": [
-        "run", "--rm", "-i",
-        "-e", "FORTIMONITOR_API_KEY=<your-api-key>",
-        "-e", "FORTIMONITOR_BASE_URL=https://api2.panopta.com/v2",
-        "gjenkins20/unofficial-fortimonitor-mcp:latest",
-        "python", "-m", "src.server"
-      ]
-    }
-  }
-}
-```
-
-### 4.3 Critical Docker Flags
-
-| Flag | Purpose | Notes |
-|------|---------|-------|
-| `--rm` | Remove container on exit | Prevents stale containers from accumulating |
-| `-i` | Keep stdin open | **Required** — MCP stdio transport needs this to communicate |
-| `-e` | Set environment variable | Pass API credentials into the container |
-
-> **Never use `-t` (TTY) or `-d` (detached) flags with `docker run` for MCP servers.** Both flags break the stdio protocol and will cause an immediate disconnection.
-
-### 4.4 Restart Claude Desktop
-
-Follow the same restart steps as [Section 3.5](#35-restart-claude-desktop), then proceed to [Section 6](#6-verifying-your-installation) to verify.
+The Docker image (`gjenkins20/unofficial-fortimonitor-mcp` on Docker Hub, and the GHCR image) is no longer built or updated. Existing images stay downloadable but will not receive fixes. If you used Docker, switch to [Method 1](#3-method-1-local-python-with-virtual-environment-recommended) and replace the `docker` command in your Claude Desktop config with the one shown in Section 3.
 
 ---
 
@@ -327,9 +252,6 @@ If the server starts without errors and waits for input, the Python environment 
 |-----------------|------------|-----|
 | `ModuleNotFoundError: No module named 'src'` | Python is running from the wrong directory; the `cwd` field was ignored | Use the `cmd /c` with `cd /d` configuration pattern shown in Section 3.3 |
 | `ModuleNotFoundError: No module named 'mcp'` | System Python is being used instead of the virtual environment | Change the command to use `.venv\Scripts\python.exe` instead of `python` |
-| `failed to connect to docker API at npipe://...` | Docker Desktop is not running | Start Docker Desktop before opening Claude Desktop |
-| Server disconnected immediately after connecting | Using `-t` or `-d` flags with `docker run` | Remove `-t` and `-d` flags; use only `--rm -i` |
-| `pull access denied for unofficial-fortimonitor-mcp` | Using short image name without registry prefix | Use the full image path: `gjenkins20/unofficial-fortimonitor-mcp:latest` |
 | Server shows "failed" in Settings > Developer | Configuration file was not reloaded | Fully close and reopen Claude Desktop after every config change |
 | JSON parse error when Claude Desktop starts | Single backslashes in file paths | Use double backslashes (`\\`) for all paths in the JSON config |
 | `python is not recognized as an internal or external command` | Python is not on the system PATH | Reinstall Python and check "Add Python to PATH", or use the full path to `python.exe` |
@@ -403,7 +325,6 @@ If the server is not connecting, work through this checklist:
 | Tool Count | 241 tools |
 | Transport | stdio (JSON-RPC 2.0 over stdin/stdout) |
 | Python Module | `src.server` |
-| Docker Image | `gjenkins20/unofficial-fortimonitor-mcp:latest` |
 
 ### 8.4 Complete Validated Configuration (Copy-Paste Ready)
 
@@ -437,9 +358,6 @@ No. Claude Desktop does not reliably apply the `cwd` field on Windows. The `cmd 
 **Q: Can I use PowerShell instead of `cmd`?**
 The validated configuration uses `cmd`. While PowerShell may work with adjustments to the command syntax, it has not been tested and is not supported by this guide.
 
-**Q: Do I need both Python and Docker?**
-No. Choose one method. Method 1 (local Python) is recommended because it has fewer dependencies. You only need Docker if you prefer container-based deployment.
-
 **Q: How do I update the MCP server?**
 Pull the latest changes from the repository, then reinstall dependencies:
 
@@ -454,7 +372,7 @@ deactivate
 Then fully restart Claude Desktop.
 
 **Q: The server was working but stopped. What happened?**
-Common causes: Windows updates restarted the machine (Docker container is no longer running), Python was updated (breaking the virtual environment), or the API key expired. Re-run the manual test from Section 6.3 to isolate the issue.
+Common causes: Python was updated (breaking the virtual environment), or the API key expired. Re-run the manual test from Section 6.3 to isolate the issue.
 
 **Q: Can I run the MCP server for both Claude Desktop and Claude Code at the same time?**
 Each client starts its own server process, so yes — both can run simultaneously without conflict.

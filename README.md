@@ -26,36 +26,22 @@ Model Context Protocol (MCP) server for FortiMonitor/Panopta v2 API integration 
 - **Countermeasures** — Automated remediation on network services and thresholds
 - **User Management** — User CRUD, roles, addons
 - **Reference Data** — Contact types, timezones, roles, account history, server attribute types
-- **Docker Support** — Easy deployment via Docker containers
 - **Windows Support** — Native deployment on Windows for Claude Desktop and Claude Code
 
 ## Quick Start
 
-### Option A: Docker (Recommended)
+Requires Python 3.10, 3.11 or 3.12 (the pinned PyTorch release has no wheels for 3.13).
+
+> **Docker images retired:** the `gjenkins20/unofficial-fortimonitor-mcp` image on Docker Hub and the GHCR image are no longer built or updated. Install from source as shown below.
+
+### 1. Install
 
 ```bash
-# Run with Docker
-docker run -d \
-  --name unofficial-fortimonitor-mcp \
-  -e FORTIMONITOR_API_KEY=your-api-key-here \
-  gjenkins20/unofficial-fortimonitor-mcp:latest
-
-# Or use Docker Compose
-cp .env.example .env
-# Edit .env and set your API key
-docker-compose up -d
-```
-
-See [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md) for detailed Docker instructions.
-
-### Option B: Local Installation
-
-#### 1. Install dependencies
-
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
+git clone https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server.git
+cd unofficial-fortimonitor-mcp-server
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -e .
 ```
 
 ### 2. Configure environment
@@ -65,19 +51,15 @@ cp .env.example .env
 # Edit .env with your FortiMonitor API key
 ```
 
-### 3. Test connectivity
-
-```bash
-python test_connectivity.py
-```
-
-### 4. Run the server
+### 3. Run the server
 
 ```bash
 python -m src.server
 ```
 
-### Option C: Windows (Claude Desktop / Claude Code)
+The server communicates over stdio. If it starts without errors, press Ctrl+C and connect an MCP client (see [Integration with Claude Desktop](#integration-with-claude-desktop)).
+
+### Windows (Claude Desktop / Claude Code)
 
 See [docs/WINDOWS_DEPLOYMENT.md](docs/WINDOWS_DEPLOYMENT.md) for step-by-step Windows instructions.
 
@@ -125,27 +107,6 @@ The server exposes 241 MCP tools organized into the following categories. For fu
 ## Integration with Claude Desktop
 
 Add to Claude Desktop config (`claude_desktop_config.json`):
-
-### Option A: Using Docker (Recommended)
-
-First, ensure the container is running:
-```bash
-docker-compose up -d
-```
-
-Then add to your Claude Desktop config:
-```json
-{
-  "mcpServers": {
-    "fortimonitor": {
-      "command": "docker",
-      "args": ["exec", "-i", "unofficial-fortimonitor-mcp", "python", "-m", "src.server"]
-    }
-  }
-}
-```
-
-### Option B: Using Local Python
 
 ```json
 {
@@ -213,22 +174,14 @@ flake8 src/ tests/
 unofficial-fortimonitor-mcp-server/
 ├── README.md
 ├── FORTIMONITOR_API_DOCS.md        # FortiMonitor API documentation
-├── Dockerfile                      # Container definition
-├── docker-compose.yml              # Docker Compose config
 ├── requirements.txt
 ├── pyproject.toml
 ├── .env.example
 ├── .gitignore
-├── .dockerignore
-├── test_connectivity.py
-├── scripts/                        # Build and deployment scripts
-│   ├── build.sh / build.bat
-│   ├── test-container.sh / test-container.bat
-│   ├── push.sh
-│   └── release.sh
+├── scripts/                        # Knowledge base ingestion and validation
 ├── .github/
 │   └── workflows/
-│       └── docker-build.yml        # CI/CD pipeline
+│       └── tests.yml               # CI: runs the test suite
 ├── src/
 │   ├── __init__.py
 │   ├── __main__.py
@@ -315,7 +268,7 @@ unofficial-fortimonitor-mcp-server/
 
 ## About the Developer
 
-Built by **Gregori Jenkins** — originally from Chicago, a humble student of Computer Science, and a proud cat dad.
+Built by **Gregori Jenkins**, originally from Chicago, a humble student of Computer Science, and a proud cat dad.
 
 [Connect on LinkedIn](https://www.linkedin.com/in/gregorijenkins)
 

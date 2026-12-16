@@ -11,7 +11,7 @@ needed to work on the FortiMonitor MCP Server codebase.
 2. [Architecture Overview](#architecture-overview)
 3. [How to Add New Tools](#how-to-add-new-tools)
 4. [API Client Quirks](#api-client-quirks)
-5. [Docker Build and Run Instructions](#docker-build-and-run-instructions)
+5. [Running Locally](#running-locally)
 6. [Environment Variable Reference](#environment-variable-reference)
 7. [Running Tests](#running-tests)
 
@@ -71,16 +71,12 @@ fortimonitor_mcp_server_claude/
 │   ├── test_client.py                     # API client unit tests
 │   ├── test_server.py                     # Server class tests
 │   └── test_tools.py                      # Handler tests for tuple-based modules
-├── Dockerfile                             # Multi-stage Docker build
-├── docker-compose.yml                     # Docker Compose for easy deployment
 ├── pyproject.toml                         # Project metadata, pytest/black/mypy config
 ├── requirements.txt                       # Python dependencies
 ├── setup.py                               # Setuptools entrypoint
 ├── .env.example                           # Environment variable template
-└── venv/                                  # Virtual environment (not .venv/)
+└── .venv/                                 # Virtual environment
 ```
-
-**Key naming note:** The virtual environment directory is `venv/`, not `.venv/`.
 
 ---
 
@@ -514,76 +510,20 @@ FortiMonitorError           # Base exception
 
 ---
 
-## Docker Build and Run Instructions
-
-The project uses a multi-stage Docker build. The final image runs as a
-non-root user (`mcpuser`) for security.
-
-### Building the image
+## Running Locally
 
 ```bash
-docker build -t unofficial-fortimonitor-mcp .
-```
-
-### Running with Docker Compose (recommended)
-
-1. Copy the environment template:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Edit `.env` and set your `FORTIMONITOR_API_KEY`.
-
-3. Start the container:
-   ```bash
-   docker-compose up -d
-   ```
-
-4. The container stays alive (`tail -f /dev/null`) and the MCP server is
-   invoked on-demand via `docker exec`:
-   ```bash
-   docker exec -i unofficial-fortimonitor-mcp python -m src.server
-   ```
-
-Docker Compose provides:
-- A named volume `fortimonitor-cache` for schema cache persistence.
-- Resource limits (1 CPU, 512MB RAM).
-- Health check that validates config loads.
-- JSON-file logging with 10MB rotation.
-- Security hardening (`no-new-privileges`).
-
-### Running with docker directly
-
-```bash
-docker run -d \
-  --name unofficial-fortimonitor-mcp \
-  --env-file .env \
-  unofficial-fortimonitor-mcp
-```
-
-**Important on Windows:** Use `--env-file .env` instead of inline `-e` with
-`%VAR%` expansion -- Windows does not expand environment variables the same way.
-
-To invoke the MCP server inside the running container:
-
-```bash
-docker exec -i unofficial-fortimonitor-mcp python -m src.server
-```
-
-### Running locally (without Docker)
-
-```bash
-# Create virtual environment
-python -m venv venv
+# Create virtual environment (Python 3.10, 3.11 or 3.12)
+python -m venv .venv
 
 # Activate (Windows)
-venv\Scripts\activate
+.venv\Scripts\activate
 
 # Activate (Linux/Mac)
-source venv/bin/activate
+source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install the package with dev dependencies
+pip install -e ".[dev]"
 
 # Copy and configure env
 cp .env.example .env

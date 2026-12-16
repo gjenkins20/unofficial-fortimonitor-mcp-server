@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Versioning**: CHANGELOG.md, `get_server_version` tool, semantic versioning process
 - **License Utilization**: Tool for tracking addon usage vs. entitlements
 
+### Changed
+- CI runs the test suite on every push and pull request (`.github/workflows/tests.yml`), replacing the Docker build workflow.
+- Install instructions use `pip install -e .` and state the supported Python versions (3.10, 3.11 and 3.12; the pinned PyTorch release has no 3.13 wheels).
+
+### Removed
+- **Docker distribution retired.** The Docker Hub (`gjenkins20/unofficial-fortimonitor-mcp`) and GHCR images are no longer built or published; existing images stay available but receive no updates. Removed the Dockerfile, Docker Compose files, Docker guides and the container build, push, release and test scripts.
+
 ### Fixed
 - `get_onsight_servers` always reported "No servers found": it read `server_list`, but the API returns `discovered_servers_list` with server URLs. It now reads that list, looks up each server's name, FQDN and status, keeps `server_list` as a fallback, and reports an unrecognised response as an error instead of an empty list.
 - `get_server_details` dropped `primary_monitoring_node` and `secondary_monitoring_nodes`. Both are now shown with the node type (OnSight or monitoring node), along with the server group ID. Undeclared API fields are kept on the `Server` model and listed with `full=true`.
