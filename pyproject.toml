@@ -12,12 +12,6 @@ license = {text = "MIT"}
 authors = [
     {name = "Gregori Jenkins", email = "gjenkins20@gmail.com"}
 ]
-
-[project.urls]
-Homepage = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server"
-Repository = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server"
-Issues = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/issues"
-Documentation = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server#readme"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -47,6 +41,12 @@ dependencies = [
     "pyyaml>=6.0",
     "Pillow>=10.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server"
+Repository = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server"
+Issues = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/issues"
+Documentation = "https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server#readme"
 
 [project.optional-dependencies]
 knowledge = [
