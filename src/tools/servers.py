@@ -144,6 +144,34 @@ def get_server_details_tool_definition() -> Tool:
     )
 
 
+_LOCATION_LABELS = {"onsight": "OnSight", "monitoring_node": "Monitoring node"}
+
+
+def _describe_location(value) -> str:
+    """Render a monitoring location URL (or resolved object) as '<Type> <id>'."""
+    if not value:
+        return "N/A"
+    name = None
+    if isinstance(value, dict):
+        name = value.get("name")
+        value = value.get("url", "")
+    parts = str(value).rstrip("/").split("/")
+    if len(parts) < 2:
+        return str(value)
+    kind, location_id = parts[-2], parts[-1]
+    text = f"{_LOCATION_LABELS.get(kind, kind)} {location_id}"
+    return f"{text} ({name})" if name else text
+
+
+def _describe_locations(value) -> str:
+    """Render a list of monitoring locations."""
+    if not value:
+        return "None"
+    if not isinstance(value, list):
+        value = [value]
+    return ", ".join(_describe_location(v) for v in value)
+
+
 async def handle_get_server_details(
     arguments: dict, client: FortiMonitorClient
 ) -> List[TextContent]:
@@ -156,6 +184,12 @@ async def handle_get_server_details(
 
         server = client.get_server_details(server_id, full=full)
 
+        server_group_id = (
+            server.server_group.rstrip("/").split("/")[-1]
+            if server.server_group
+            else "N/A"
+        )
+
         # Format detailed server information
         details = (
             f"**Server Details for ID {server.id}**\n\n"
@@ -163,6 +197,9 @@ async def handle_get_server_details(
             f"FQDN: {server.fqdn or 'N/A'}\n"
             f"Description: {server.description or 'N/A'}\n"
             f"Status: {server.status or 'N/A'}\n"
+            f"Server Group: {server_group_id}\n"
+            f"Primary Monitoring Node: {_describe_location(server.primary_monitoring_node)}\n"
+            f"Secondary Monitoring Nodes: {_describe_locations(server.secondary_monitoring_nodes)}\n"
             f"Server Key: {server.server_key or 'N/A'}\n"
             f"Partner Server ID: {server.partner_server_id or 'N/A'}\n"
             f"Tags: {', '.join(server.tags) if server.tags else 'None'}\n"
@@ -174,6 +211,11 @@ async def handle_get_server_details(
             details += "\n**Attributes:**\n"
             attr_dict = server.get_attributes_dict()
             for key, value in attr_dict.items():
+                details += f"  - {key}: {value}\n"
+
+        if full and server.model_extra:
+            details += "\n**Other API fields:**\n"
+            for key, value in server.model_extra.items():
                 details += f"  - {key}: {value}\n"
 
         return [TextContent(type="text", text=details)]

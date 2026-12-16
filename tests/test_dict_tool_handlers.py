@@ -494,6 +494,120 @@ class TestOnSightHandlers:
         call_args = mock_client._request.call_args
         assert "onsight_group" in call_args[0][1]
 
+    @pytest.mark.asyncio
+    async def test_get_onsight_servers_discovered_list(self, mock_client):
+        """The API returns discovered_servers_list holding server URLs."""
+        from src.tools.onsight import handle_get_onsight_servers
+
+        mock_client._request.side_effect = [
+            {"discovered_servers_list": [
+                {"server": "https://api2.panopta.com/v2/server/44375834",
+                 "discovered_services": ""},
+            ]},
+            {"url": "https://api2.panopta.com/v2/server/44375834",
+             "name": "FGT-1", "fqdn": "10.0.0.1", "status": "active"},
+        ]
+
+        result = await handle_get_onsight_servers({"onsight_id": 18592}, mock_client)
+        text = result[0].text
+
+        assert "No servers found" not in text
+        assert "44375834" in text
+        assert "FGT-1" in text
+        assert "10.0.0.1" in text
+        assert mock_client._request.call_args_list[1] == call(
+            "GET", "server/44375834"
+        )
+
+    @pytest.mark.asyncio
+    async def test_get_onsight_servers_lookup_failure_keeps_id(self, mock_client):
+        from src.tools.onsight import handle_get_onsight_servers
+
+        mock_client._request.side_effect = [
+            {"discovered_servers_list": [
+                {"server": "https://api2.panopta.com/v2/server/44995135"},
+            ]},
+            NotFoundError("Resource not found: server/44995135"),
+        ]
+
+        result = await handle_get_onsight_servers({"onsight_id": 18897}, mock_client)
+        text = result[0].text
+
+        assert "44995135" in text
+        assert "Details unavailable" in text
+
+    @pytest.mark.asyncio
+    async def test_get_onsight_servers_legacy_server_list(self, mock_client):
+        from src.tools.onsight import handle_get_onsight_servers
+
+        mock_client._request.return_value = {
+            "server_list": [
+                {"url": "/v2/server/7", "name": "legacy", "fqdn": "l.example.com"},
+            ],
+            "meta": {"total_count": 1},
+        }
+
+        result = await handle_get_onsight_servers({"onsight_id": 1}, mock_client)
+
+        assert "legacy" in result[0].text
+        assert "(ID: 7)" in result[0].text
+        mock_client._request.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_get_onsight_servers_empty(self, mock_client):
+        from src.tools.onsight import handle_get_onsight_servers
+
+        mock_client._request.return_value = {"discovered_servers_list": []}
+
+        result = await handle_get_onsight_servers({"onsight_id": 1}, mock_client)
+        assert "No servers found" in result[0].text
+
+    @pytest.mark.asyncio
+    async def test_get_onsight_servers_unknown_shape_is_error(self, mock_client):
+        from src.tools.onsight import handle_get_onsight_servers
+
+        mock_client._request.return_value = {"success": True}
+
+        result = await handle_get_onsight_servers({"onsight_id": 1}, mock_client)
+        text = result[0].text
+
+        assert text.startswith("Error:")
+        assert "No servers found" not in text
+
+    @pytest.mark.asyncio
+    async def test_delete_onsight_lists_blocking_servers(self, mock_client):
+        from src.tools.onsight import handle_delete_onsight
+
+        mock_client._request.side_effect = [
+            {"name": "Site-A"},
+            APIError("Cannot delete OnSight vCollector with active servers",
+                     status_code=400),
+            {"discovered_servers_list": [
+                {"server": "https://api2.panopta.com/v2/server/44375834"},
+                {"server": "https://api2.panopta.com/v2/server/44377696"},
+            ]},
+        ]
+
+        result = await handle_delete_onsight({"onsight_id": 18592}, mock_client)
+        text = result[0].text
+
+        assert "active servers" in text
+        assert "44375834, 44377696" in text
+
+    @pytest.mark.asyncio
+    async def test_delete_onsight_other_error_unchanged(self, mock_client):
+        from src.tools.onsight import handle_delete_onsight
+
+        mock_client._request.side_effect = [
+            {"name": "Site-A"},
+            APIError("Permission denied", status_code=403),
+        ]
+
+        result = await handle_delete_onsight({"onsight_id": 1}, mock_client)
+
+        assert result[0].text == "Error: Permission denied"
+        assert mock_client._request.call_count == 2
+
 
 # ===================================================================
 # Reference Data (P4) — basic handler tests

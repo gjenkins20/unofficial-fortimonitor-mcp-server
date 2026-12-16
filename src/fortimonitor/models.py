@@ -2,7 +2,7 @@
 
 from typing import Optional, List, Dict, Any
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from email.utils import parsedate_to_datetime
 
 
@@ -37,6 +37,11 @@ class Server(BaseModel):
     server_group: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
 
+    # Monitoring location URLs (onsight/{id} or monitoring_node/{id});
+    # resolved to objects when the request uses full=true
+    primary_monitoring_node: Optional[Any] = None
+    secondary_monitoring_nodes: Optional[Any] = None
+
     # Attributes comes as a list of {name, value} objects
     attributes: List[AttributePair] = Field(default_factory=list)
 
@@ -44,8 +49,9 @@ class Server(BaseModel):
     created: Optional[datetime] = None
     updated: Optional[datetime] = None
 
-    class Config:
-        populate_by_name = True
+    # Keep undeclared API fields (available via model_extra) instead of
+    # silently dropping them
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
 
     @field_validator("created", "updated", mode="before")
     @classmethod

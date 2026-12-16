@@ -1,12 +1,12 @@
 """OnSight and OnSight Group management tools for FortiMonitor."""
 
 import logging
-from typing import List
+from typing import List, Tuple
 
 from mcp.types import TextContent, Tool
 
 from ..fortimonitor.client import FortiMonitorClient
-from ..fortimonitor.exceptions import APIError, NotFoundError
+from ..fortimonitor.exceptions import APIError, FortiMonitorError, NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +162,8 @@ def get_onsight_servers_tool_definition() -> Tool:
         name="get_onsight_servers",
         description=(
             "Get servers associated with a specific OnSight instance. "
-            "Shows which servers are monitored by this OnSight."
+            "Shows which servers are monitored by this OnSight (these block "
+            "delete_onsight)."
         ),
         inputSchema={
             "type": "object",
@@ -308,6 +309,55 @@ def _extract_id_from_url(url: str) -> str:
         if parts:
             return parts[-1]
     return "N/A"
+
+
+def _get_onsight_server_entries(
+    client: FortiMonitorClient, onsight_id, limit: int = 50
+) -> Tuple[List[dict], dict]:
+    """Fetch the servers attached to an OnSight.
+
+    The API returns ``discovered_servers_list``, whose entries hold a server
+    URL (``{"server": "<url>", "discovered_services": ""}``), not server
+    objects. ``server_list`` is accepted as a fallback.
+
+    Returns:
+        (entries, meta). Each entry is a dict with at least ``url``, plus any
+        server fields the response already contained.
+
+    Raises:
+        ValueError: if the response has neither list key, so the caller does
+        not mistake an unreadable response for "no servers".
+    """
+    response = client._request(
+        "GET", f"onsight/{onsight_id}/servers", params={"limit": limit}
+    )
+    if not isinstance(response, dict):
+        raise ValueError(
+            f"Unexpected response from onsight/{onsight_id}/servers: "
+            f"{type(response).__name__}"
+        )
+
+    if "discovered_servers_list" in response:
+        entries = []
+        for item in response.get("discovered_servers_list") or []:
+            server = item.get("server") if isinstance(item, dict) else item
+            # full=true resolves the URL to an object
+            entry = dict(server) if isinstance(server, dict) else {"url": server or ""}
+            if isinstance(item, dict) and item.get("discovered_services"):
+                entry["discovered_services"] = item["discovered_services"]
+            entries.append(entry)
+    elif "server_list" in response:
+        entries = [
+            dict(s) for s in response.get("server_list") or [] if isinstance(s, dict)
+        ]
+    else:
+        keys = ", ".join(sorted(response.keys())) or "none"
+        raise ValueError(
+            f"Unexpected response from onsight/{onsight_id}/servers "
+            f"(no server list; keys: {keys})"
+        )
+
+    return entries, response.get("meta") or {}
 
 
 # ============================================================================
@@ -527,7 +577,25 @@ async def handle_delete_onsight(
         )]
     except APIError as e:
         logger.error(f"API error deleting OnSight instance: {e}")
-        return [TextContent(type="text", text=f"Error: {str(e)}")]
+        message = f"Error: {str(e)}"
+        if "active server" in str(e).lower():
+            onsight_id = arguments.get("onsight_id")
+            try:
+                servers, _ = _get_onsight_server_entries(client, onsight_id)
+                server_ids = [
+                    _extract_id_from_url(s.get("url", "")) for s in servers
+                ]
+                if server_ids:
+                    message += (
+                        f"\n\nServers still attached to OnSight {onsight_id}: "
+                        f"{', '.join(server_ids)}. "
+                        f"Use get_onsight_servers for details."
+                    )
+            except (FortiMonitorError, ValueError) as lookup_error:
+                logger.warning(
+                    f"Could not list servers blocking OnSight delete: {lookup_error}"
+                )
+        return [TextContent(type="text", text=message)]
     except Exception as e:
         logger.exception("Unexpected error deleting OnSight instance")
         return [TextContent(type="text", text=f"Unexpected error: {str(e)}")]
@@ -612,13 +680,16 @@ async def handle_get_onsight_servers(
             f"Getting servers for OnSight {onsight_id} (limit={limit})"
         )
 
-        response = client._request(
-            "GET",
-            f"onsight/{onsight_id}/servers",
-            params={"limit": limit}
-        )
-        servers = response.get("server_list", [])
-        meta = response.get("meta", {})
+        try:
+            servers, meta = _get_onsight_server_entries(client, onsight_id, limit)
+        except ValueError as e:
+            return [TextContent(
+                type="text",
+                text=(
+                    f"Error: {e}. The server list could not be read, so do "
+                    f"not assume OnSight {onsight_id} has no servers."
+                )
+            )]
 
         if not servers:
             return [TextContent(
@@ -634,14 +705,29 @@ async def handle_get_onsight_servers(
         ]
 
         for server in servers:
-            name = server.get("name", "Unknown")
             server_id = _extract_id_from_url(server.get("url", ""))
-            fqdn = server.get("fqdn", "N/A")
+            lookup_error = None
 
-            output_lines.append(f"\n**{name}** (ID: {server_id})")
-            output_lines.append(f"  FQDN: {fqdn}")
-            if server.get("status"):
-                output_lines.append(f"  Status: {server['status']}")
+            # discovered_servers_list holds only URLs: look up the details
+            if "name" not in server and server_id != "N/A":
+                try:
+                    server.update(client._request("GET", f"server/{server_id}"))
+                except FortiMonitorError as e:
+                    lookup_error = str(e)
+
+            output_lines.append(
+                f"\n**{server.get('name', 'Unknown')}** (ID: {server_id})"
+            )
+            if lookup_error:
+                output_lines.append(f"  Details unavailable: {lookup_error}")
+            else:
+                output_lines.append(f"  FQDN: {server.get('fqdn') or 'N/A'}")
+                if server.get("status"):
+                    output_lines.append(f"  Status: {server['status']}")
+            if server.get("discovered_services"):
+                output_lines.append(
+                    f"  Discovered services: {server['discovered_services']}"
+                )
 
         if total_count > len(servers):
             output_lines.append(
