@@ -1,5 +1,5 @@
 # MCP and Core Dependencies
-mcp>=0.9.0
+mcp>=1.0,<2
 pyjwt>=2.12.0
 
 # HTTP and API
@@ -20,7 +20,7 @@ structlog>=23.2.0
 # Knowledge Layer
 pymupdf4llm>=0.0.17
 PyMuPDF>=1.24.0
-sentence-transformers>=3.0.0
+sentence-transformers>=3.0.0,<6
 lancedb>=0.6.0,<0.26
 pyyaml>=6.0
 

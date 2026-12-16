@@ -22,7 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "mcp>=0.9.0",
+    "mcp>=1.0,<2",  # mcp 2.x changed the Tool/Server/Resource API
     "pyjwt>=2.12.0",
     "requests>=2.31.0",
     "httpx>=0.25.0",
@@ -34,10 +34,11 @@ dependencies = [
     # Knowledge Layer dependencies
     "pymupdf4llm>=0.0.17",
     "PyMuPDF>=1.24.0",
-    "sentence-transformers>=3.0.0",
+    "sentence-transformers>=3.0.0,<6",
     "torch>=2.0.0,<2.3",
     "numpy<2",
     "lancedb>=0.6.0,<0.26",
+    "pyarrow<24",  # newer pyarrow needs numpy 2, which torch<2.3 cannot use
     "pyyaml>=6.0",
     "Pillow>=10.0.0",
 ]
