@@ -62,6 +62,7 @@ data/vectordb/
 # Claude Code
 .claude/*
 !.claude/agents/
+.claude/agents/marketing.md
 CLAUDE.md
 
 # Crawl/schema data
