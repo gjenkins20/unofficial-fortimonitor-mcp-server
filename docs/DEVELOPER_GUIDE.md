@@ -490,6 +490,14 @@ Use `limit` and `offset` query parameters for pagination:
 result = client._request("GET", "server", params={"limit": 50, "offset": 100})
 ```
 
+`GET /server` can return fewer rows than `limit` on a page while `meta.next`
+is still set, and `meta.total_count` can exceed the number of servers you can
+actually retrieve (observed 2026-12-16: `limit=5` pages returned 1 and 2 rows;
+`total_count` was 84 while a single `limit=500` request returned 71). The API
+appears to filter some servers out after paging. Advance `offset` by `limit`,
+not by the number of rows returned, and stop when `meta.next` is empty. Paging
+with a `tags` filter behaved normally in the same test.
+
 ### Retry behavior
 
 The client retries on 500-series errors with exponential backoff (1s, 2s, 4s),
@@ -545,7 +553,7 @@ uses `pydantic-settings` to load values from environment variables and `.env`.
 | `FORTIMONITOR_API_KEY` | **Yes** | -- | Your FortiMonitor/Panopta API key |
 | `FORTIMONITOR_BASE_URL` | No | `https://api2.panopta.com/v2` | API base URL |
 | `MCP_SERVER_NAME` | No | `unofficial-fortimonitor-mcp` | Server name shown in MCP clients |
-| `MCP_SERVER_VERSION` | No | `0.1.0` | Server version string |
+| `MCP_SERVER_VERSION` | No | package version | Server version string |
 | `LOG_LEVEL` | No | `INFO` | Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL |
 | `ENABLE_SCHEMA_CACHE` | No | `true` | Enable caching of API schemas |
 | `SCHEMA_CACHE_DIR` | No | `cache/schemas` | Directory for schema cache files |

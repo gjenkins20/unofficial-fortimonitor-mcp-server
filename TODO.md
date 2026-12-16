@@ -205,18 +205,19 @@ An embedded HTTP listener that receives FortiMonitor outbound webhooks. Disabled
 
 ### Versioning & Release Process
 
-- [ ] **Review CHANGELOG.md**
+- [x] **Review CHANGELOG.md**
   - Located at project root — retroactive v0.1.0 entry plus [Unreleased] section
   - Follows Keep a Changelog format
 
-- [ ] **Decide version number for this release**
+- [x] **Decide version number for this release**
   - Current: 0.1.0. Options: v0.2.0 (iterating) or v1.0.0 (production-ready signal)
   - Update `pyproject.toml` line 7 and `src/config.py` line 30 when decided
   - Tag with `git tag vX.Y.Z` and push (no Docker images are built since FMN-327)
+  - Released v2.1.0 on 2026-12-16 (v2.0.0 was already published on 2026-03-05, so 0.2.0 and 1.0.0 were ruled out)
 
 ---
 
-## Up Next — Knowledge Layer Quality (v2.1)
+## Up Next — Knowledge Layer Quality (v2.2)
 
 - [ ] **Develop a plan to improve knowledge layer answer quality** <!-- PLANE:FMN-4 -->
   - Current knowledge tools return results, but answers lack the depth and polish expected of a knowledge worker

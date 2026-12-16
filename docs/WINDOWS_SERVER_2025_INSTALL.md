@@ -173,7 +173,6 @@ FORTIMONITOR_BASE_URL=https://api2.panopta.com/v2
 
 # Server identification
 MCP_SERVER_NAME=unofficial-fortimonitor-mcp
-MCP_SERVER_VERSION=1.0.0
 
 # Logging level (use DEBUG for POC troubleshooting, INFO for normal operation)
 LOG_LEVEL=INFO

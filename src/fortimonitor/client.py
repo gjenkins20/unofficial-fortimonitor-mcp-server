@@ -13,6 +13,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from .. import __version__
 from .models import (
     Server,
     ServerListResponse,
@@ -92,7 +93,7 @@ class FortiMonitorClient:
             {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "unofficial-fortimonitor-mcp/0.1.0 (https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server)",
+                "User-Agent": f"unofficial-fortimonitor-mcp/{__version__} (https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server)",
             }
         )
 

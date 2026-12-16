@@ -113,7 +113,7 @@ All configuration is done through environment variables, typically set in a `.en
 | `FORTIMONITOR_API_KEY` | **Yes** | *(none)* | Your FortiMonitor/Panopta API key |
 | `FORTIMONITOR_BASE_URL` | No | `https://api2.panopta.com/v2` | FortiMonitor API base URL |
 | `MCP_SERVER_NAME` | No | `unofficial-fortimonitor-mcp` | Server name reported to MCP clients |
-| `MCP_SERVER_VERSION` | No | `1.0.0` | Server version reported to MCP clients |
+| `MCP_SERVER_VERSION` | No | package version | Server version reported to MCP clients |
 | `LOG_LEVEL` | No | `INFO` | Logging level (DEBUG, INFO, WARNING, ERROR) |
 | `ENABLE_SCHEMA_CACHE` | No | `true` | Enable caching of API schema data |
 | `SCHEMA_CACHE_DIR` | No | `cache` | Directory for cached schema files |

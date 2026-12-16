@@ -165,7 +165,7 @@ Proceed to [Section 6: Verifying Your Installation](#6-verifying-your-installati
 
 ## 4. Method 2: Docker Container (Retired)
 
-The Docker image (`gjenkins20/unofficial-fortimonitor-mcp` on Docker Hub, and the GHCR image) is no longer built or updated. Existing images stay downloadable but will not receive fixes. If you used Docker, switch to [Method 1](#3-method-1-local-python-with-virtual-environment-recommended) and replace the `docker` command in your Claude Desktop config with the one shown in Section 3.
+The Docker image (`gjenkins20/unofficial-fortimonitor-mcp` on Docker Hub, and the GHCR image) is no longer built or published, and the Docker Hub repositories have been removed. If you used Docker, switch to [Method 1](#3-method-1-local-python-with-virtual-environment-recommended) and replace the `docker` command in your Claude Desktop config with the one shown in Section 3.
 
 ---
 

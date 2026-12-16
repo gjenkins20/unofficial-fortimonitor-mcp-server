@@ -5,6 +5,8 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, HttpUrl
 
+from . import __version__
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -27,7 +29,7 @@ class Settings(BaseSettings):
         default="unofficial-fortimonitor-mcp", description="Name of the MCP server"
     )
     mcp_server_version: str = Field(
-        default="0.1.0", description="Version of the MCP server"
+        default=__version__, description="Version of the MCP server"
     )
     log_level: str = Field(
         default="INFO",

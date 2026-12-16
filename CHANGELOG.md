@@ -7,20 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
 ### Added
 - **MCP Prompts**: 7 pre-built workflow templates (Morning Situation Report, Investigate Outage, Capacity Planning Review, Change Impact Assessment, Weekly Executive Summary, Alert Noise Audit, Monitoring Coverage Check)
 - **Composite Operations**: 5 smart tools that chain multiple API calls (`investigate_server`, `compare_servers`, `audit_monitoring_coverage`, `generate_incident_timeline`, `find_flapping_servers`)
 - **MCP Resources**: 4 live data feeds (`fortimonitor://outages/active`, `fortimonitor://health/summary`, `fortimonitor://maintenance/upcoming`, `fortimonitor://alerts/recent`)
 - **Webhook Receiver**: Embedded HTTP listener for FortiMonitor outbound webhooks with event storage and query tools
-- **Versioning**: CHANGELOG.md, `get_server_version` tool, semantic versioning process
+- **Versioning**: CHANGELOG.md and semantic versioning
 - **License Utilization**: Tool for tracking addon usage vs. entitlements
 
 ### Changed
 - CI runs the test suite on every push and pull request (`.github/workflows/tests.yml`), replacing the Docker build workflow.
 - Install instructions use `pip install -e .` and state the supported Python versions (3.10, 3.11 and 3.12; the pinned PyTorch release has no 3.13 wheels).
+- The server version reported to MCP clients and the API `User-Agent` now default to the package version. `.env.example` no longer sets `MCP_SERVER_VERSION`.
 
 ### Removed
-- **Docker distribution retired.** The Docker Hub (`gjenkins20/unofficial-fortimonitor-mcp`) and GHCR images are no longer built or published; existing images stay available but receive no updates. Removed the Dockerfile, Docker Compose files, Docker guides and the container build, push, release and test scripts.
+- **Docker distribution retired.** The Docker Hub (`gjenkins20/unofficial-fortimonitor-mcp`) and GHCR images are no longer built or published, and the Docker Hub repositories have been removed. Removed the Dockerfile, Docker Compose files, Docker guides and the container build, push, release and test scripts.
 
 ### Fixed
 - `get_onsight_servers` always reported "No servers found": it read `server_list`, but the API returns `discovered_servers_list` with server URLs. It now reads that list, looks up each server's name, FQDN and status, keeps `server_list` as a fallback, and reports an unrecognised response as an error instead of an empty list.
@@ -50,5 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation: User Guide, Developer Guide, Windows Deployment Guide
 - MIT License
 
-[Unreleased]: https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/compare/v2.0.0...v2.1.0
 [0.1.0]: https://github.com/gjenkins20/unofficial-fortimonitor-mcp-server/releases/tag/v0.1.0

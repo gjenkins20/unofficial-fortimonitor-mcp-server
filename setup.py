@@ -11,7 +11,7 @@ with open("requirements.txt") as f:
 
 setup(
     name="unofficial-fortimonitor-mcp-server",
-    version="0.1.0",
+    version="2.1.0",
     description="Unofficial community MCP server for FortiMonitor/Panopta v2 API integration",
     author="Gregori Jenkins",
     author_email="gjenkins20@gmail.com",
