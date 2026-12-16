@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `get_server_details` dropped `primary_monitoring_node` and `secondary_monitoring_nodes`. Both are now shown with the node type (OnSight or monitoring node), along with the server group ID. Undeclared API fields are kept on the `Server` model and listed with `full=true`.
 - `delete_onsight` refused for active servers now lists the IDs of the servers still attached.
 - `update_server` now sends the required `fqdn` and `server_group` fields on every PUT.
+- `pip install -e .` failed with current setuptools because `classifiers` and `dependencies` sat under `[project.urls]` in `pyproject.toml`.
+- Fresh installs resolved mcp 2.x (incompatible Tool, Server and Resource API) and pyarrow 26 (requires NumPy 2, which the torch pin excludes). Dependencies are now bounded: `mcp<2`, `pyarrow<24`, `sentence-transformers<6`.
 
 ### Security
 - Pinned `pyjwt>=2.12.0` to fix CVE-2026-32597 (HIGH, CVSS 7.5)
